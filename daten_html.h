@@ -41,6 +41,11 @@ const char daten_html[] PROGMEM = R"rawliteral(
 			<p>Sytemlaufzeit des ESP32: %SYSTEMZEIT% Sekunden</p>
 			<p>Sytemltemperatur des ESP32: %TEMPERATUR% °C</p>
 		</fieldset>
+		<fieldset>
+  		<legend>Sensordaten</legend>
+  		<p>Potentiometer: %POTI% (0-4095)</p>
+  		<p>Touchsensor: %TOUCH%</p>
+		</fieldset>
 	</main>
 
 	<footer>

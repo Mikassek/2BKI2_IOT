@@ -10,14 +10,20 @@ Aufgabe: 52 Webseite mit Steuerelementen
 #include <daten_html.h>
 #include <steuerung_html.h>
 #include <style_css.h>
+#define POTI_PIN 34       // 
+#define TOUCH_PIN 4       // T0 = GPIO4
 #define BUILDIN_LED_2 3
 #define BUILDIN_LED 2
+volatile int touchWert = 0;
+volatile int PotiWert ;
 int rgbBlau = 0;
+//int poti = analogRead(POTI_PIN);      // 0 ... 4095 (12 Bit)
+//int touch = touchRead(TOUCH_PIN);     // kleiner Wert = Berührung
 // const char *ssid = "AP_Lenovo";     // hier muss die Wifi-SSID stehen
 // const char *passwort = "12345678";  // hier muss das Wifi-Passwort stehen
 
-const char *ssid = "Matyssek4";     // hier muss die Wifi-SSID stehen
-const char *passwort = "wl2007002";  // hier muss das Wifi-Passwort stehen
+const char *ssid = "Wlan";     // hier muss die Wifi-SSID stehen
+const char *passwort = "xxxx";  // hier muss das Wifi-Passwort stehen
 
 AsyncWebServer server(80);      // Instanz der Klasse AsyncWebServer, Port 80
 
@@ -33,9 +39,10 @@ double abstandsmessungInCm(void);
 
 void setup() {
   pinMode(BUILDIN_LED, OUTPUT);
-  
+  pinMode(BUILDIN_LED, OUTPUT);
   Serial.begin(9600);
-  
+  touchRead(TOUCH_PIN);  
+  delay(100);
   verbindeWifi();
 
   starteWebserver();
@@ -44,6 +51,15 @@ void setup() {
 void loop() {
   // erneuter Wifi-Verbindungsaufbau wenn keine Wifi-Verbindung besteht
   if ( WiFi.status() != WL_CONNECTED ) verbindeWifi();
+ 
+  touchWert = touchRead(TOUCH_PIN);
+  PotiWert = analogRead(POTI_PIN);
+
+  Serial.printf("36:%4d 37:%4d 38:%4d 39:%4d 32:%4d 33:%4d 34:%4d 35:%4d\n",
+  analogRead(36), analogRead(37), analogRead(38), analogRead(39),
+  analogRead(32), analogRead(33), analogRead(34), analogRead(35));
+  delay(200);
+
 }
 
 int verbindeWifi(void)
@@ -121,7 +137,7 @@ String processor(String var)
 {
     //Serial.println("Aufruf Funktion prozessor mit   " + var);
     // Ersetzen der Platzhalter in daten.html
-  
+
     if (var == "SYSTEMZEIT") {
         return String(millis()/1000);
         }
@@ -129,6 +145,12 @@ String processor(String var)
       double ESP_TempCelsius = ( temprature_sens_read() - 32 ) / 1.8;
       return String(ESP_TempCelsius);
     }
+        else if (var == "POTI") {
+    return String(PotiWert);
+      }
+          else if (var == "TOUCH") {
+            return String(touchWert);
+        }
     else
         return "-- Platzhalter nicht gefunden --";
 }
