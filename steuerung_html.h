@@ -27,11 +27,32 @@ const char steuerung_html[] PROGMEM = R"rawliteral(
 		<form id="form1" method="post">
 			<fieldset>
 				<legend>LED-Steuerung:</legend>
-				<p>Hier kann die Onboard-LED ein- und ausgeschalten werden.</p>
-				<button type="submit" name="led" value="1">EIN</button>
-				<button type="submit" name="led" value="0">AUS</button>
-				<button type="submit" name="led2" value="1">EIN</button>
-				<button type="submit" name="led2" value="0">AUS</button>
+				<p>Rote LED:
+				<button type="submit" name="led_rot" value="1">EIN</button>
+				<button type="submit" name="led_rot" value="0">AUS</button></p>
+				<p>Blaue LED:
+				<button type="submit" name="led_blau" value="1">EIN</button>
+				<button type="submit" name="led_blau" value="0">AUS</button></p>
+			</fieldset>
+		</form>
+
+		<form id="form2" method="post">
+			<fieldset>
+				<legend>RGB-LED:</legend>
+				<p>Rot: <output id="r">0</output>
+				<input name="rgb_rot" type="range" min="0" max="255" value="0" oninput="r.value=this.value" onchange="this.form.submit()"></p>
+				<p>Grün: <output id="g">0</output>
+				<input name="rgb_gruen" type="range" min="0" max="255" value="0" oninput="g.value=this.value" onchange="this.form.submit()"></p>
+				<p>Blau: <output id="b">0</output>
+				<input name="rgb_blau" type="range" min="0" max="255" value="0" oninput="b.value=this.value" onchange="this.form.submit()"></p>
+			</fieldset>
+		</form>
+
+		<form id="form3" method="post">
+			<fieldset>
+				<legend>Nachricht:</legend>
+				<input type="text" name="nachricht">
+				<button type="submit">Senden</button>
 			</fieldset>
 		</form>
 	</main>

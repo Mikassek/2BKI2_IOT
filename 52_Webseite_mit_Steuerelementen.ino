@@ -5,18 +5,30 @@ Aufgabe: 52 Webseite mit Steuerelementen
 
 #include <WiFi.h>                //Einbinden der WiFi-Bibliothek
 #include <ESPAsyncWebServer.h>   //Einbinden der Webserver-Bibliothek
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
 
 #include <index_html.h>
 #include <daten_html.h>
 #include <steuerung_html.h>
 #include <style_css.h>
-#define POTI_PIN 34       // 
+#define POTI_PIN 34       //
 #define TOUCH_PIN 4       // T0 = GPIO4
-#define BUILDIN_LED_2 3
-#define BUILDIN_LED 2
+#define LED_ROT 19
+#define LED_BLAU 18
+#define RGB_ROT 13
+#define RGB_GRUEN 5
+#define RGB_BLAU 23
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
 volatile int touchWert = 0;
 volatile int PotiWert ;
+int rgbRot = 0;
+int rgbGruen = 0;
 int rgbBlau = 0;
+String nachricht = "";
+bool neueNachricht = false;
 //int poti = analogRead(POTI_PIN);      // 0 ... 4095 (12 Bit)
 //int touch = touchRead(TOUCH_PIN);     // kleiner Wert = Berührung
 // const char *ssid = "AP_Lenovo";     // hier muss die Wifi-SSID stehen
@@ -30,18 +42,25 @@ AsyncWebServer server(80);      // Instanz der Klasse AsyncWebServer, Port 80
 // Externe Funktion aus der ESP-Bibliothek deklarieren
 extern "C" {
   uint8_t temprature_sens_read();
-} 
+}
 
 int verbindeWifi(void);
 int starteWebserver(void);
 String processor(String var);
 double abstandsmessungInCm(void);
+void zeigeNachricht(String text);
 
 void setup() {
-  pinMode(BUILDIN_LED, OUTPUT);
-  pinMode(BUILDIN_LED, OUTPUT);
+  pinMode(LED_ROT, OUTPUT);
+  pinMode(LED_BLAU, OUTPUT);
+  pinMode(RGB_ROT, OUTPUT);
+  pinMode(RGB_GRUEN, OUTPUT);
+  pinMode(RGB_BLAU, OUTPUT);
   Serial.begin(9600);
-  touchRead(TOUCH_PIN);  
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  zeigeNachricht("Warte...");
+
+  touchRead(TOUCH_PIN);
   delay(100);
   verbindeWifi();
 
@@ -51,9 +70,18 @@ void setup() {
 void loop() {
   // erneuter Wifi-Verbindungsaufbau wenn keine Wifi-Verbindung besteht
   if ( WiFi.status() != WL_CONNECTED ) verbindeWifi();
- 
+
   touchWert = touchRead(TOUCH_PIN);
   PotiWert = analogRead(POTI_PIN);
+
+  analogWrite(RGB_ROT, rgbRot);
+  analogWrite(RGB_GRUEN, rgbGruen);
+  analogWrite(RGB_BLAU, rgbBlau);
+
+  if (neueNachricht == true) {
+    zeigeNachricht(nachricht);
+    neueNachricht = false;
+  }
 
   Serial.printf("36:%4d 37:%4d 38:%4d 39:%4d 32:%4d 33:%4d 34:%4d 35:%4d\n",
   analogRead(36), analogRead(37), analogRead(38), analogRead(39),
@@ -62,10 +90,20 @@ void loop() {
 
 }
 
+void zeigeNachricht(String text)
+{
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.println(text);
+  display.display();
+}
+
 int verbindeWifi(void)
-{  
+{
   // WiFi.disconnect(true);  // löscht alte Verbindungsdaten
-  // delay(1000); 
+  // delay(1000);
   // WiFi.mode(WIFI_STA);
   // delay(500);
   //WiFi.config(local_IP, gateway, subnet); // Falls statische IP gewünscht
@@ -87,49 +125,58 @@ int verbindeWifi(void)
 }
 
 int starteWebserver(void) {
-  
+
   // Request auf Hompage des ESP32 (keine Unterseite) auf die Datei index.html
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request)
               { request->send(200, "text/html", index_html); });
-			  
+
   server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest *request)
               { request->send(200, "text/html", index_html); });
-			  
+
   // Request auf die Datei daten.html
   server.on("/daten.html", HTTP_GET, [](AsyncWebServerRequest *request)
               { request->send(200, "text/html", daten_html, processor); });
-  
+
   // Request auf die Datei steuerung.html
   server.on("/steuerung.html", HTTP_GET, [](AsyncWebServerRequest *request)
               { request->send(200, "text/html", steuerung_html); });
-			  
+
   // Request auf die Datei style.css
   server.on("/style.css", HTTP_GET, [](AsyncWebServerRequest *request)
               { request->send(200, "text/css", style_css); });
-			  
+
   // Meldung bei Anfrage auf nicht vorhandene Datei
   server.onNotFound([](AsyncWebServerRequest *request)
                       { request->send(404, "text/plain", "Seite nicht vorhanden!"); });
 
   //Hier werden die per POST-Request uebergebenen Argumente empfangen von steuerung.html
     server.on("/steuerung.html", HTTP_POST, [](AsyncWebServerRequest *request) {
-       // request->send(204);  
         // LED steuern
-        if (request->hasArg("led")){
-            if(request->arg("led") == "1") digitalWrite(BUILDIN_LED, HIGH);
-            else if(request->arg("led") == "0")  digitalWrite(BUILDIN_LED, LOW);
+        if (request->hasArg("led_rot")){
+            if(request->arg("led_rot") == "1") digitalWrite(LED_ROT, HIGH);
+            else if(request->arg("led_rot") == "0")  digitalWrite(LED_ROT, LOW);
         }
-         if (request->hasArg("led2")){
-            if(request->arg("led2") == "1") digitalWrite(BUILDIN_LED_2, HIGH);
-            else if(request->arg("led2") == "0")  digitalWrite(BUILDIN_LED_2, LOW);
+         if (request->hasArg("led_blau")){
+            if(request->arg("led_blau") == "1") digitalWrite(LED_BLAU, HIGH);
+            else if(request->arg("led_blau") == "0")  digitalWrite(LED_BLAU, LOW);
         }
-         if (request ->hasArg("RGB_blau")){
-      int helligkeit = request->arg("RGB_blau").toInt();
-      }
+         if (request->hasArg("rgb_rot")){
+            rgbRot = request->arg("rgb_rot").toInt();
+        }
+        if (request->hasArg("rgb_gruen")){
+            rgbGruen = request->arg("rgb_gruen").toInt();
+        }
+        if (request->hasArg("rgb_blau")){
+            rgbBlau = request->arg("rgb_blau").toInt();
+        }
+         if (request->hasArg("nachricht")){
+            nachricht = request->arg("nachricht");
+            neueNachricht = true;
+        }
         request->send(204);
     });
   // Den Server starten mit der Methode begin()
-  server.begin(); 
+  server.begin();
   return 1;
 }
 
