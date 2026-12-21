@@ -58,7 +58,7 @@ const char steuerung_html[] PROGMEM = R"rawliteral(
 	</main>
 
 	<footer>
-		<p>HSS Wiesloch - TGI</p>
+		<p>HSS Wiesloch - 2BKI2</p>
 	</footer>
 
 </body>
